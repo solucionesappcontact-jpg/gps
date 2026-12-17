@@ -15,3 +15,8 @@ uploads/
 data/video/
 data/video-events/
 data/video-recordings/
+
+# Despliegue: datos y claves
+deploy/.env
+deploy/data/
+deploy/web/

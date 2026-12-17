@@ -1,0 +1,91 @@
+# Plataforma completa: MariaDB + Traccar + velozatech-api + nginx.
+# Uso: cp .env.example .env && editar; cp traccar/traccar.xml.example data/traccar-conf/traccar.xml && editar.
+# Ver deploy/README.md.
+name: traccar
+
+services:
+  mariadb:
+    image: mariadb:11
+    container_name: soluciones-mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: traccar
+      MARIADB_USER: traccar
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+    volumes:
+      - ./data/mariadb:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  traccar:
+    image: traccar/traccar:6.16
+    container_name: soluciones-traccar
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    # El archivo vive en una CARPETA compartida con la API (que lo edita).
+    command: ["-jar", "tracker-server.jar", "/opt/traccar/custom/traccar.xml"]
+    volumes:
+      - ./data/traccar-conf:/opt/traccar/custom
+      - ./data/traccar-logs:/opt/traccar/logs
+      - ./data/traccar-data:/opt/traccar/data
+      - ./web:/opt/traccar/web:ro
+      - ./data/templates:/opt/traccar/templates
+    ports:
+      # Puertos de los GPS (el 8082 NO se publica: entra por nginx).
+      - "5000-5099:5000-5099/tcp"
+      - "5000-5099:5000-5099/udp"
+
+  velozatech-api:
+    build:
+      context: ..
+    container_name: velozatech-api
+    restart: unless-stopped
+    depends_on:
+      - traccar
+    environment:
+      PORT: "3610"
+      COMPANY_NAME: ${COMPANY_NAME:-Velozatech}
+      LOCALE: ${LOCALE:-es-EC}
+      TIMEZONE: ${TIMEZONE:-America/Guayaquil}
+      TRACCAR_URL: http://traccar:8082
+      TRACCAR_SERVICE_TOKEN: ${TRACCAR_SERVICE_TOKEN:-}
+      TRACCAR_SERVICE_EMAIL: ${TRACCAR_SERVICE_EMAIL:-}
+      TRACCAR_SERVICE_PASSWORD: ${TRACCAR_SERVICE_PASSWORD:-}
+      FORWARD_SECRET: ${FORWARD_SECRET}
+      TELEGRAM_ENABLED: ${TELEGRAM_ENABLED:-true}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      PUBLIC_API_URL: https://${DOMAIN}/platform-api
+      TRACCAR_CONFIG_FILE: /traccar-conf/traccar.xml
+      TRACCAR_TEMPLATES_DIR: /traccar-templates
+      # Reinicia el contenedor de Traccar por el socket de Docker.
+      TRACCAR_RESTART_COMMAND: node docker/reiniciar-traccar.js soluciones-traccar
+      VZ_INSTALL_MODE: docker
+      # Respaldos de MariaDB (usa la red interna).
+      # Video (opcional): VIDEO_PUBLIC_HOST, VIDEO_MEDIA_PORT, etc. (ver .env.example de la raíz)
+    volumes:
+      - ./data/api/database:/app/database
+      - ./data/api/uploads:/app/uploads
+      - ./data/api/backups:/app/backups
+      - ./data/api/data:/app/data
+      - ./data/traccar-conf:/traccar-conf
+      - ./data/templates:/traccar-templates
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: soluciones-proxy
+    restart: unless-stopped
+    depends_on:
+      - traccar
+      - velozatech-api
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      # Con EasyPanel / otro proxy con HTTPS, apunta el dominio a este puerto.
+      - "${PROXY_PORT:-8080}:80"

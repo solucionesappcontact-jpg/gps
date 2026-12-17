@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE properties SYSTEM 'http://java.sun.com/dtd/properties.dtd'>
+<properties>
+
+    <!-- Documentation: https://www.traccar.org/configuration-file/ -->
+
+    <entry key='database.driver'>org.mariadb.jdbc.Driver</entry>
+    <entry key='database.url'>jdbc:mariadb://mariadb/traccar?allowPublicKeyRetrieval=true&amp;useSsl=false&amp;allowMultiQueries=true&amp;autoReconnect=true&amp;useUnicode=yes&amp;characterEncoding=UTF-8&amp;sessionVariables=sql_mode=''</entry>
+    <entry key='database.user'>traccar</entry>
+    <entry key='database.password'>CAMBIAR_CLAVE_MARIADB</entry>
+
+
+ <!-- ========================================================= -->
+    <!-- GEOCODER - NOMINATIM                                      -->
+    <!-- ========================================================= -->
+
+    <entry key='geocoder.enable'>true</entry>
+    <entry key='geocoder.type'>nominatim</entry>
+    <entry key='geocoder.url'>https://nominatim.openstreetmap.org/reverse</entry>
+    <entry key='geocoder.reuseDistance'>50</entry>
+    <entry key='geocoder.cacheSize'>50000</entry>
+    <entry key='geocoder.processInvalidPositions'>false</entry>
+
+
+<!-- ========================================================= -->
+    <!-- NOTIFICADORES                                             -->
+    <!-- ========================================================= -->
+
+    <entry key='notificator.types'>web,firebase,telegram,mail</entry>
+
+
+    <!-- FIREBASE: se configura desde la plataforma (Canales > Push) -->
+
+    <entry key='notificator.firebase.serviceAccount'></entry>
+
+
+    <!-- ========================================================= -->
+    <!-- TELEGRAM                                                   -->
+    <!-- ========================================================= -->
+
+    <entry key='notificator.telegram.key'>CAMBIAR_TOKEN_TELEGRAM</entry>
+
+
+    <!-- ========================================================= -->
+    <!-- WHATSAPP API - VelozaTech WAPI                            -->
+    <!-- ========================================================= -->
+
+    <entry key='notificator.sms.manager.class'>org.traccar.sms.HttpSmsClient</entry>
+
+    <entry key='sms.http.url'>https://TU_WHATSAPP_API/api/message?token=CAMBIAR_TOKEN_WHATSAPP</entry>
+
+    <entry key='sms.http.template'></entry>
+<!-- ========================================================= -->
+    <!-- STATUS                                                     -->
+    <!-- ========================================================= -->
+
+    <entry key='status.timeout'>120</entry>
+
+
+    <!-- ========================================================= -->
+    <!-- HISTORIAL                                                  -->
+    <!-- ========================================================= -->
+
+    <entry key='database.historyDays'>90</entry>
+
+
+    <!-- ========================================================= -->
+    <!-- EVENTOS                                                    -->
+    <!-- ========================================================= -->
+
+    <entry key='event.overspeed.notRepeat'>true</entry>
+
+    <entry key='event.motionHandler'>true</entry>
+    <entry key='event.geofenceHandler'>true</entry>
+    <entry key='event.alertHandler'>true</entry>
+    <entry key='event.ignitionHandler'>true</entry>
+    <entry key='event.statusHandler'>true</entry>
+    <entry key='event.maintenanceHandler'>false</entry>
+
+
+
+    <!-- ========================================================= -->
+    <!-- PROCESAMIENTO                                              -->
+    <!-- ========================================================= -->
+
+    <entry key='processing.remoteAddress.enable'>false</entry>
+
+    <entry key='processing.copyAttributes.enable'>true</entry>
+
+    <entry key='processing.copyAttributes'>power,ignition,battery,speed,course,totalDistance,distance,motion</entry>
+
+
+    <!-- ========================================================= -->
+    <!-- FILTROS                                                    -->
+    <!-- ========================================================= -->
+
+    <entry key='filter.enable'>true</entry>
+
+    <entry key='filter.invalid'>true</entry>
+
+    <entry key='filter.zero'>true</entry>
+
+    <entry key='filter.distance'>20</entry>
+
+    <entry key='filter.duplicate'>true</entry>
+
+    <entry key='filter.maxSpeed'>130</entry>
+
+    <entry key='filter.future'>86400</entry>
+
+    <entry key='filter.skipLimit'>9</entry>
+
+
+    <!-- ========================================================= -->
+    <!-- COORDENADAS                                                -->
+    <!-- ========================================================= -->
+
+    <entry key='coordinates.minError'>20</entry>
+
+    <entry key='coordinates.maxError'>30000</entry>
+
+
+    <!-- ========================================================= -->
+    <!-- ATRIBUTOS A OMITIR                                        -->
+    <!-- ========================================================= -->
+
+        <entry key='filter.skipAttributes.enable'>true</entry>
+        <entry key='filter.skipAttributes'>alarm,ignition,result,status</entry>
+
+    <!-- ========================================================= -->
+    <!-- GT06                                                       -->
+    <!-- ========================================================= -->
+
+    <!-- UTC 0, tal como solicitaste -->
+
+
+        <entry key='gt06.timezone'>0</entry>
+
+
+        <entry key='event.active'>shock</entry>
+
+    <!-- ========================================================= -->
+    <!-- GEOFENCES                                                  -->
+    <!-- ========================================================= -->
+
+    <entry key='geofence.polylineDistance'>70</entry>
+
+
+    <!-- ========================================================= -->
+    <!-- WEB                                                         -->
+    <!-- ========================================================= -->
+
+    <entry key='web.url'>https://TU_DOMINIO/</entry>
+
+    <entry key='web.timeout'>600000</entry>
+
+
+    <!-- ========================================================= -->
+    <!-- GEOLOCATION                                                -->
+    <!-- ========================================================= -->
+
+    <entry key='geolocation.processInvalidPositions'>false</entry>
+
+
+    <!-- ========================================================= -->
+    <!-- DISTANCE                                                   -->
+    <!-- ========================================================= -->
+
+    <entry key='distance.enable'>true</entry>
+
+
+    <!-- ========================================================= -->
+    <!-- DATABASE                                                   -->
+    <!-- ========================================================= -->
+
+    <entry key='database.ignoreUnknown'>true</entry>
+
+
+    <!-- ========================================================= -->
+    <!-- SERVER                                                     -->
+    <!-- ========================================================= -->
+
+    <entry key='server.timeout'>7560</entry>
+
+
+    <!-- ========================================================= -->
+    <!-- REPORTES                                                   -->
+    <!-- ========================================================= -->
+
+    <entry key='report.trip.useIgnition'>true</entry>
+
+
+    <!-- ========================================================= -->
+    <!-- SMTP                                                       -->
+    <!-- ========================================================= -->
+
+    <!--
+    AÚN NO CONFIGURADO.
+
+    Cuando me des los datos SMTP agregaremos:
+
+    mail.smtp.host
+    mail.smtp.port
+    mail.smtp.ssl.enable
+    mail.smtp.from
+    mail.smtp.auth
+    mail.smtp.username
+    mail.smtp.password
+    -->
+
+
+
+
+
+    <entry key='web.path'>/opt/traccar/web</entry>
+    <entry key='forward.type'>json</entry>
+    <entry key='forward.url'>http://velozatech-api:3610/traccar/positions?secret=CAMBIAR_FORWARD_SECRET</entry>
+    <entry key='forward.retry.enable'>true</entry>
+    <entry key='event.forward.type'>json</entry>
+    <entry key='event.forward.url'>http://velozatech-api:3610/traccar/events?secret=CAMBIAR_FORWARD_SECRET</entry>
+    <!-- platform-api: canales y alertas -->
+    <entry key='mail.smtp.host'>smtp.TU_PROVEEDOR.com</entry>
+    <entry key='mail.smtp.port'>587</entry>
+    <entry key='mail.smtp.from'>correo@TU_DOMINIO</entry>
+    <entry key='mail.smtp.fromName'>SOLUCIONESAPP</entry>
+    <entry key='mail.smtp.username'>CAMBIAR_USUARIO_SMTP</entry>
+    <entry key='mail.smtp.password'>CAMBIAR_CLAVE_SMTP</entry>
+</properties>
