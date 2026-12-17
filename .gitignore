@@ -1,0 +1,17 @@
+node_modules/
+# Secretos: el .env real nunca va a git. Usa .env.example como plantilla.
+.env
+# Base de datos con datos reales: se respalda aparte, no en git
+database/*.db
+database/*.db-*
+# Reportes que arma el Asistente (datos de clientes; se borran solos a los 7 días)
+database/asistente-reportes/
+uploads/
+.DS_Store
+*.zip
+*.backup*
+# Respaldos de las bases (Servidor › Respaldos): pesan y tienen datos reales
+/backups/
+data/video/
+data/video-events/
+data/video-recordings/
