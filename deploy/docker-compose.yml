@@ -19,7 +19,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     volumes:
-      - traccar-conf:/conf
+      - traccar-conf2:/conf
       - ./traccar/traccar.xml.template:/tpl/traccar.xml.template:ro
     command:
       - sh
@@ -43,7 +43,7 @@ services:
       MARIADB_USER: traccar
       MARIADB_PASSWORD: ${MARIADB_PASSWORD:?Falta MARIADB_PASSWORD en Environment}
     volumes:
-      - mariadb-data:/var/lib/mysql
+      - mariadb-data2:/var/lib/mysql
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
@@ -62,7 +62,7 @@ services:
     # El archivo vive en una carpeta (volumen) compartida con la API, que lo edita.
     command: ["-jar", "tracker-server.jar", "/opt/traccar/custom/traccar.xml"]
     volumes:
-      - traccar-conf:/opt/traccar/custom
+      - traccar-conf2:/opt/traccar/custom
       - traccar-logs:/opt/traccar/logs
       - traccar-data:/opt/traccar/data
       - traccar-templates:/opt/traccar/templates
@@ -91,7 +91,7 @@ services:
       TELEGRAM_ENABLED: ${TELEGRAM_ENABLED:-true}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       PUBLIC_API_URL: https://${DOMAIN:?Falta DOMAIN en Environment}/platform-api
-      TRACCAR_CONFIG_FILE: /traccar-conf/traccar.xml
+      TRACCAR_CONFIG_FILE: /traccar-conf2/traccar.xml
       TRACCAR_TEMPLATES_DIR: /traccar-templates
       # Reinicia el contenedor de Traccar por el socket de Docker.
       TRACCAR_RESTART_COMMAND: node docker/reiniciar-traccar.js soluciones-traccar
@@ -101,7 +101,7 @@ services:
       - api-uploads:/app/uploads
       - api-backups:/app/backups
       - api-data:/app/data
-      - traccar-conf:/traccar-conf
+      - traccar-conf2:/traccar-conf2
       - traccar-templates:/traccar-templates
       - /var/run/docker.sock:/var/run/docker.sock
 
@@ -120,11 +120,11 @@ services:
       - "80"
 
 volumes:
-  traccar-conf:
+  traccar-conf2:
   traccar-logs:
   traccar-data:
   traccar-templates:
-  mariadb-data:
+  mariadb-data2:
   api-database:
   api-uploads:
   api-backups:
