@@ -17,6 +17,7 @@ const videoRecorder = require('./modules/video/recorder');
 const videoEvents = require('./modules/videoEvents/service');
 const videoAttachments = require('./modules/videoEvents/attachments');
 const retention = require('./modules/retention/service');
+const rndc = require('./modules/rndc/service');
 
 const server = app.listen(config.port, () => {
     console.log(`Platform API escuchando en el puerto ${config.port}`);
@@ -32,6 +33,7 @@ const server = app.listen(config.port, () => {
 outbox.startWorker();
 backups.startScheduler();
 templates.startScheduler();
+rndc.startScheduler();
 // Reportes programados: revisa cada minuto qué toca generar.
 require('./modules/scheduledReports/service').start();
 vehicleServices.start();
@@ -60,6 +62,7 @@ const shutdown = (signal) => {
     outbox.stopWorker();
     backups.stopScheduler();
     templates.stopScheduler();
+    rndc.stopScheduler();
     allDevices.stop();
     videoMedia.stopServer();
     videoGateway.stopServer();

@@ -57,8 +57,8 @@ const test = async (name, fn) => { try { await fn(); results.push(['OK', name]);
 
 (async () => {
   await sleep(300);
-  await test('migraciones aplicadas (versión 19)', () => {
-    assert.strictEqual(db.pragma('user_version', { simple: true }), 24);
+  await test('migraciones aplicadas (versión 25)', () => {
+    assert.strictEqual(db.pragma('user_version', { simple: true }), 25);
   });
   await test('health ok', async () => { const r = await call('GET', '/health'); assert.strictEqual(r.status, 200); assert.strictEqual(r.body.traccar, true); });
   await test('prefijo /platform-api también funciona', async () => { const r = await call('GET', '/platform-api/health'); assert.strictEqual(r.status, 200); });

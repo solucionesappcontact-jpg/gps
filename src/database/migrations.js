@@ -615,6 +615,89 @@ const migrations = [
             CREATE INDEX IF NOT EXISTS idx_template_marks_created ON template_marks(created_at);
         `,
     },
+    {
+        version: 25,
+        name: 'RNDC: tiempos logísticos reportados como empresa de monitoreo de flota',
+        up: `
+            -- Una cuenta del RNDC por gerente (manager_id 0 = cuenta general del administrador).
+            -- username y password se guardan cifrados (AES-256-GCM, ver modules/rndc/secret.js).
+            CREATE TABLE IF NOT EXISTS rndc_accounts (
+                manager_id INTEGER PRIMARY KEY,
+                enabled INTEGER NOT NULL DEFAULT 0,
+                environment TEXT NOT NULL DEFAULT 'pruebas',  -- pruebas | produccion
+                username TEXT NOT NULL DEFAULT '',
+                password TEXT NOT NULL DEFAULT '',
+                nit TEXT NOT NULL DEFAULT '',                  -- NIT de la empresa de monitoreo (numidgps)
+                radius_m INTEGER NOT NULL DEFAULT 200,          -- radio de la geocerca de cada punto
+                auto_novelties INTEGER NOT NULL DEFAULT 1,
+                last_poll_at DATETIME,
+                last_poll_ok INTEGER,
+                last_poll_message TEXT,
+                last_all_at DATETIME,
+                updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+
+            -- Manifiestos donde una empresa de transporte nos autorizó a monitorear.
+            CREATE TABLE IF NOT EXISTS rndc_manifests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                manager_id INTEGER NOT NULL,
+                radicado TEXT NOT NULL,                        -- ingresoidmanifiesto (llave única del RNDC)
+                number TEXT,
+                transport_nit TEXT,
+                plate TEXT NOT NULL,
+                device_id INTEGER,
+                status TEXT NOT NULL DEFAULT 'active',         -- active | suspended | done
+                suspended_reason TEXT,
+                no_device_since DATETIME,
+                novelty2_sent INTEGER NOT NULL DEFAULT 0,
+                informed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (manager_id, radicado)
+            );
+            CREATE INDEX IF NOT EXISTS idx_rndc_manifests_status ON rndc_manifests(status, manager_id);
+
+            -- Puntos de control de cada manifiesto (1 = cargue, 2 = descargue...).
+            CREATE TABLE IF NOT EXISTS rndc_points (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                manifest_id INTEGER NOT NULL,
+                code INTEGER NOT NULL,
+                address TEXT,
+                municipality TEXT,
+                latitude REAL NOT NULL,
+                longitude REAL NOT NULL,
+                appointment_at DATETIME,                       -- cita (UTC); vacía en puntos intermedios
+                agreed_minutes INTEGER,
+                state TEXT NOT NULL DEFAULT 'pending',         -- pending | inside | departed | no_exit | novelty | expired
+                arrived_at DATETIME,
+                arrival_lat REAL,
+                arrival_lon REAL,
+                departed_at DATETIME,
+                updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (manifest_id) REFERENCES rndc_manifests(id) ON DELETE CASCADE,
+                UNIQUE (manifest_id, code)
+            );
+
+            -- Cola de envíos al RNDC (propia: los reintentos duran hasta 72 horas).
+            CREATE TABLE IF NOT EXISTS rndc_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                manager_id INTEGER NOT NULL,
+                manifest_id INTEGER NOT NULL,
+                point_id INTEGER,
+                kind TEXT NOT NULL,                            -- rmm | rnmm | anulacion
+                payload TEXT NOT NULL,                         -- JSON con las variables del XML
+                status TEXT NOT NULL DEFAULT 'pending',        -- pending | sent | rejected | expired
+                attempts INTEGER NOT NULL DEFAULT 0,
+                next_attempt_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                deadline_at DATETIME,
+                last_error TEXT,
+                rndc_id TEXT,                                  -- radicado que devuelve el RNDC
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                sent_at DATETIME
+            );
+            CREATE INDEX IF NOT EXISTS idx_rndc_events_pending ON rndc_events(status, next_attempt_at);
+            CREATE INDEX IF NOT EXISTS idx_rndc_events_manifest ON rndc_events(manifest_id);
+        `,
+    },
 ];
 
 function runMigrations() {

@@ -120,3 +120,7 @@ Instalación en el servidor: ver `../docs/INSTALACION.md`.
 ## Cambiar la base de datos
 
 Agrega una migración **nueva al final** de `src/database/migrations.js`. Nunca edites una que ya se ejecutó.
+
+## RNDC (tiempos logísticos)
+
+Reporte de llegada y salida de los puntos de control de los manifiestos al RNDC como empresa de monitoreo de flota. Ver `docs/RNDC.md`. Requiere la variable `RNDC_SECRET_KEY`.

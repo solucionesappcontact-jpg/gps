@@ -87,6 +87,23 @@ module.exports = {
         apiUrl: (process.env.TELEGRAM_API_URL || 'https://api.telegram.org').replace(/\/+$/, ''),
     },
 
+    // Reporte de tiempos logísticos al RNDC (Ministerio de Transporte), como
+    // Empresa de Monitoreo de Flota. Ver docs/RNDC.md.
+    rndc: {
+        // Clave para cifrar usuario y contraseña del RNDC en la base de datos.
+        secretKey: process.env.RNDC_SECRET_KEY || '',
+        // Direcciones del web service SOAP (Guía de monitoreo de flota v8).
+        urls: {
+            produccion: process.env.RNDC_URL_PRODUCCION || 'http://rndcws.mintransporte.gov.co:8080/soap/IBPMServices',
+            contingencia: process.env.RNDC_URL_CONTINGENCIA || 'http://rndcws2.mintransporte.gov.co:8080/soap/IBPMServices',
+            pruebas: process.env.RNDC_URL_PRUEBAS || 'http://plc.mintransporte.gov.co:8080/soap/IBPMServices',
+        },
+        timeoutMs: Number(process.env.RNDC_TIMEOUT_MS) || 30000,
+        // Minutos entre consultas de manifiestos (el RNDC responde GPS200 si es menos de 15).
+        pollMinutes: Math.max(15, Number(process.env.RNDC_POLL_MINUTES) || 15),
+        enabled: process.env.RNDC_ENABLED !== 'false',
+    },
+
     sessionCacheSeconds: Number(process.env.SESSION_CACHE_SECONDS) || 30,
 
     // Archivo de configuración de Traccar que la API edita (solo canales y

@@ -8,7 +8,7 @@
     "scripts": {
         "dev": "node --watch src/server.js",
         "start": "node src/server.js",
-        "test": "node test/e2e.test.js"
+        "test": "node test/e2e.test.js && node test/rndc.test.js"
     },
     "author": "",
     "license": "MIT",

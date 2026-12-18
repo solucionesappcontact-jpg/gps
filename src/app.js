@@ -40,6 +40,7 @@ const commandLogRoutes = require('./modules/commandLog/routes');
 const devicePinRoutes = require('./modules/devicePins/routes');
 const deviceAppearanceRoutes = require('./modules/deviceAppearance/routes');
 const deviceFuelRoutes = require('./modules/deviceFuel/routes');
+const rndcRoutes = require('./modules/rndc/routes');
 
 const app = express();
 
@@ -114,6 +115,7 @@ api.use(commandLogRoutes);
 api.use(devicePinRoutes);
 api.use(deviceAppearanceRoutes);
 api.use(deviceFuelRoutes);
+api.use(rndcRoutes);
 api.use('/uploads', uploads);
 
 // Funciona tanto si nginx quita el prefijo /platform-api como si no.

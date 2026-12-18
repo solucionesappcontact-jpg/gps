@@ -13,6 +13,7 @@ const eyeAlerts = require('../eyeAlerts/service');
 const allDevices = require('../allDevices/service');
 const videoEvents = require('../videoEvents/service');
 const videoRecorder = require('../video/recorder');
+const rndc = require('../rndc/service');
 
 // ===================================================================
 // RUTAS QUE LLAMA TRACCAR
@@ -36,6 +37,8 @@ const POSITION_TASKS = [
     ['ecodriving', (item) => ecoAlerts.evaluatePosition(item)],
     ['sensores EYE', (item) => eyeAlerts.evaluatePosition(item)],
     ['todos los vehículos', (item) => allDevices.onDevice(item.device)],
+    // RNDC: llegada y salida de los puntos de control de los manifiestos.
+    ['RNDC', (item) => rndc.onPosition(item)],
     // Eventos de las cámaras (ADAS/DSM): se guardan y se piden sus fotos.
     ['eventos de cámara', (item) => videoEvents.onPosition(item)],
     // Grabación en la nube: motor encendido / apagado.
