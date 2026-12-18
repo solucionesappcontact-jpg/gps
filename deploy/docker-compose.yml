@@ -1,4 +1,4 @@
-# Plataforma completa: MariaDB + Traccar + velozatech-api + nginx.
+# Plataforma completa: MariaDB + Traccar + velozatech-api + web (nginx con la web compilada).
 # No requiere pasos por SSH: el servicio "init" crea traccar.xml la primera vez
 # con las variables del .env. Ver deploy/README.md.
 name: traccar
@@ -105,16 +105,18 @@ services:
       - traccar-templates:/traccar-templates
       - /var/run/docker.sock:/var/run/docker.sock
 
-  proxy:
-    image: nginx:1.27-alpine
-    container_name: soluciones-proxy
+  web:
+    build:
+      context: ../web
+    container_name: soluciones-web
     restart: unless-stopped
     depends_on:
       - traccar
       - velozatech-api
-    volumes:
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-    # Sin puertos publicados: en EasyPanel el dominio apunta a proxy:80.
+    environment:
+      TRACCAR_UPSTREAM: traccar:8082
+      API_UPSTREAM: velozatech-api:3610
+    # Sin puertos publicados: en EasyPanel el dominio apunta a web:80.
     # Fuera de EasyPanel, agrega:  ports: ["8080:80"]
     expose:
       - "80"

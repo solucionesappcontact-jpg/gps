@@ -1,0 +1,1 @@
+import{i as e}from"./rolldown-runtime-aKtaBQYM.js";import{yc as t}from"./vendor-mui-PdIi98pl.js";var n=(0,e(t(),1).createContext)(!1);export{n as t};

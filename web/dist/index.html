@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es" translate="no">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="google" content="notranslate" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="${colorPrimary}" />
+    <meta name="description" content="${description}" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" sizes="180x180" />
+    <link rel="manifest" href="/platform-api/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="/styles.css">
+    <title>${title}</title>
+    <style>
+      /* Pantalla de carga con la marca: SOLO el logo (nunca una letra) y,
+         debajo, el nombre de la empresa. El logo, el color y el nombre los
+         guarda la propia web en este navegador (velozatech_splash); el logo
+         va guardado como imagen dentro del navegador, así aparece al instante.
+         La app la oculta con un desvanecido. */
+      .vz-splash {
+        --p: #3b82f6;
+        --bg: #eef2f8; --card: rgba(255,255,255,.78); --line: rgba(15,23,42,.08); --text: #0f172a; --muted: #64748b;
+        position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; overflow: hidden;
+        background:
+          radial-gradient(1000px 600px at 85% -15%, color-mix(in srgb, var(--p) 24%, transparent), transparent 62%),
+          radial-gradient(800px 520px at -15% 115%, color-mix(in srgb, var(--p) 16%, transparent), transparent 62%),
+          var(--bg);
+        font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        transition: opacity .5s ease, visibility .5s ease;
+      }
+      .vz-splash.vz-dark { --bg: #060b16; --card: rgba(14,22,40,.78); --line: rgba(255,255,255,.08); --text: rgba(255,255,255,.95); --muted: rgba(255,255,255,.55); }
+      .vz-splash.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+      .vz-splash.is-hidden .vz-splash__box { transform: scale(1.04); }
+      .vz-splash.is-delayed { animation: vzIn .3s ease .18s both; }
+      .vz-splash__box { display: flex; flex-direction: column; align-items: center; gap: 26px; transition: transform .5s ease; }
+      /* Anillo que gira alrededor de la tarjeta del logo */
+      .vz-splash__orb { position: relative; width: 156px; height: 156px; display: grid; place-items: center; }
+      /* Solo la luz recorre el borde (el marco no gira). */
+      @property --vz-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+      .vz-splash__orb::before {
+        content: ''; position: absolute; inset: 0; border-radius: 44px;
+        background: conic-gradient(from var(--vz-a), transparent 0 55%, color-mix(in srgb, var(--p) 35%, transparent) 75%, var(--p) 92%, transparent 100%);
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+                mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+        padding: 2.5px; animation: vzRing 1.6s linear infinite;
+      }
+      @keyframes vzRing { to { --vz-a: 360deg; } }
+      .vz-splash__glow { position: absolute; inset: 22px; border-radius: 36px; background: var(--p); filter: blur(30px); opacity: .25; animation: vzPulse 2.4s ease-in-out infinite; }
+      .vz-splash__card {
+        position: relative; width: 124px; height: 124px; border-radius: 36px; display: grid; place-items: center; overflow: hidden;
+        background: var(--card); border: 1px solid var(--line);
+        box-shadow: 0 18px 50px color-mix(in srgb, var(--p) 22%, transparent), inset 0 1px 0 rgba(255,255,255,.3);
+        -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+      }
+      .vz-splash__card img { display: block; width: 74%; height: 74%; object-fit: contain; opacity: 0; transform: scale(.9); transition: opacity .35s ease, transform .45s cubic-bezier(.2,.8,.2,1.2); }
+      .vz-splash__card img.is-ready { opacity: 1; transform: scale(1); }
+      /* Sin logo guardado (primera visita): solo un punto que late, sin letras */
+      .vz-splash__dot { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--p); box-shadow: 0 0 0 0 color-mix(in srgb, var(--p) 45%, transparent); animation: vzDot 1.4s ease-out infinite; }
+      .vz-splash__card.has-logo .vz-splash__dot { display: none; }
+      .vz-splash__name { font-size: 16px; font-weight: 700; letter-spacing: .02em; color: var(--text); text-align: center; max-width: 80vw; animation: vzIn .5s ease .1s both; }
+      .vz-splash__name:empty { display: none; }
+      .vz-splash__bar { width: 132px; height: 3px; border-radius: 99px; background: var(--line); overflow: hidden; }
+      .vz-splash__bar i { display: block; width: 42%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, transparent, var(--p), transparent); animation: vzBar 1.2s ease-in-out infinite; }
+      @keyframes vzSpin { to { transform: rotate(1turn); } }
+      @keyframes vzPulse { 0%, 100% { transform: scale(.9); opacity: .18; } 50% { transform: scale(1.05); opacity: .34; } }
+      @keyframes vzBar { 0% { transform: translateX(-110%); } 100% { transform: translateX(250%); } }
+      @keyframes vzIn { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes vzDot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--p) 45%, transparent); } 100% { box-shadow: 0 0 0 18px transparent; } }
+      @media (prefers-reduced-motion: reduce) { .vz-splash *, .vz-splash *::before, .vz-splash *::after { animation-duration: 3s !important; } }
+    </style>
+    <script type="module" crossorigin src="/assets/index-DdYXmqYR.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-aKtaBQYM.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-mui-PdIi98pl.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-react-Unux-dOn.js">
+  </head>
+  <body>
+    <noscript>Enable JavaScript to use <a href="https://www.traccar.org/">Traccar GPS Tracking System</a>.</noscript>
+    <div id="root" class="root"></div>
+    <div id="vz-splash" class="vz-splash" role="status" aria-label="Cargando">
+      <div class="vz-splash__box">
+        <div class="vz-splash__orb">
+          <div class="vz-splash__glow"></div>
+          <div id="vz-splash-card" class="vz-splash__card">
+            <span class="vz-splash__dot"></span>
+            <img id="vz-splash-logo" alt="" />
+          </div>
+        </div>
+        <div id="vz-splash-name" class="vz-splash__name"></div>
+        <div class="vz-splash__bar"><i></i></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var el = document.getElementById('vz-splash');
+        var data = {};
+        try { data = JSON.parse(localStorage.getItem('velozatech_splash')) || {}; } catch (e) { data = {}; }
+        var dark = typeof data.dark === 'boolean' ? data.dark : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) el.classList.add('vz-dark');
+        if (!data.primary) {
+          var meta = document.querySelector('meta[name="theme-color"]');
+          data.primary = meta && meta.getAttribute('content');
+        }
+        if (data.primary && /^#[0-9a-f]{3,8}$/i.test(data.primary)) el.style.setProperty('--p', data.primary);
+        // Solo el nombre de la empresa (si la marca lo tiene); nunca una letra.
+        document.getElementById('vz-splash-name').textContent = data.name || '';
+        var logo = data.logoData || data.logo;
+        if (logo) {
+          var img = document.getElementById('vz-splash-logo');
+          document.getElementById('vz-splash-card').classList.add('has-logo');
+          img.onload = function () { img.classList.add('is-ready'); };
+          img.onerror = function () { document.getElementById('vz-splash-card').classList.remove('has-logo'); };
+          img.src = logo;
+          if (img.complete && img.naturalWidth) img.classList.add('is-ready');
+        }
+      })();
+    </script>
+  </body>
+</html>

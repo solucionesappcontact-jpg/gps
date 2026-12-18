@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="936" height="934" viewBox="0 0 936 934">
+    
+  <g transform="translate(318,110) scale(3)">
+    <rect x="3" y="3" width="94" height="94" rx="22" fill="#3B82F6" fill-opacity="0.10" stroke="#3B82F6" stroke-width="4" stroke-dasharray="10 7"/>
+    <g transform="translate(20,18) scale(0.6)">
+  <circle cx="68" cy="34" r="9" fill="#3B82F6"/>
+  <path d="M14 78 L38 48 L54 66 L64 56 L86 78 Z" fill="#3B82F6"/></g>
+  </g>
+    <text x="468" y="560" text-anchor="middle" font-family="Inter, 'DejaVu Sans', sans-serif" font-weight="800" font-size="110" fill="#3B82F6">TU LOGO</text>
+    <text x="468" y="670" text-anchor="middle" font-family="Inter, 'DejaVu Sans', sans-serif" font-weight="600" font-size="80" fill="#3B82F6" fill-opacity="0.75" letter-spacing="12">AQUÍ</text></svg>

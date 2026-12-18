@@ -1,0 +1,1 @@
+import{Yo as e,ns as t,pc as n,qo as r}from"./vendor-mui-PdIi98pl.js";var i=n(),a=({columns:n,startAction:a,endAction:o,ref:s})=>[...[,,,]].map((c,l)=>(0,i.jsx)(r,{ref:l===0?s:null,children:[...Array(n)].map((r,s)=>{let c=a&&s===0||o&&s===n-1;return(0,i.jsx)(e,{padding:c?`none`:`normal`,children:!c&&(0,i.jsx)(t,{})},-s)})},-l));export{a as t};

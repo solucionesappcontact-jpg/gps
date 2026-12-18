@@ -1,0 +1,1 @@
+import{r as e}from"./index-DdYXmqYR.js";import{pc as t}from"./vendor-mui-PdIi98pl.js";import{t as n}from"./VzToast-DbdbaiY7.js";var r=t(),i=({open:t,onClose:i,message:a=e(`Cambios guardados`)})=>(0,r.jsx)(n,{open:t,onClose:i,message:a,autoHideDuration:2500});export{i as t};

@@ -1,0 +1,1 @@
+import{n as e}from"./platformApi-DaImcK7x.js";var t=()=>{try{return window.matchMedia(`(max-width: 899.95px)`).matches?`mobile-web`:`web`}catch{return`web`}},n=({deviceId:n,type:r,description:i,source:a=`other`})=>{!n||!r||e(`/command-log`,{method:`POST`,body:{deviceId:n,type:r,description:i||``,source:a,client:t()}}).catch(()=>{})};export{n as t};

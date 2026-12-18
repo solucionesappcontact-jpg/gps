@@ -1,0 +1,3 @@
+import{r as e}from"./index-DdYXmqYR.js";var t=new Set,n=e=>(t.add(e),()=>t.delete(e)),r=(e,n=`success`,r={})=>{t.forEach(t=>t({type:`toast`,message:e,severity:n,...r}))},i=({title:n,message:r,confirmText:i=e(`Aceptar`),cancelText:a=e(`Cancelar`),danger:o=!1}={})=>t.size?new Promise(e=>{t.forEach(t=>t({type:`confirm`,title:n,message:r,confirmText:i,cancelText:a,danger:o,resolve:e}))}):Promise.resolve(window.confirm([n,r].filter(Boolean).join(`
+
+`)));export{r as n,n as r,i as t};

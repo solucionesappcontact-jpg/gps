@@ -1,0 +1,1 @@
+import{u as e}from"./store-DxaZI4Rx.js";var t=`vz-fit-all`,n=()=>window.dispatchEvent(new Event(t)),r=e=>window.dispatchEvent(new CustomEvent(t,{detail:{deviceIds:e}})),i=t=>{t(e.selectId(null)),n()};export{i as n,r,t};

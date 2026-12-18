@@ -1,0 +1,1 @@
+import{r as e}from"./index-DdYXmqYR.js";import{Mi as t,Ni as n}from"./vendor-mui-PdIi98pl.js";var r={engineStop:{label:e(`Bloquear motor`),description:e(`[Velozatech] Bloquear motor`),icon:n,color:`#ef4444`},engineResume:{label:e(`Desbloquear motor`),description:e(`[Velozatech] Desbloquear motor`),icon:t,color:`#22c55e`}};export{r as t};
