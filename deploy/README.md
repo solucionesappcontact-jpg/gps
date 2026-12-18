@@ -1,30 +1,28 @@
-# Despliegue completo (Docker / EasyPanel)
+# Despliegue completo (Docker Compose / EasyPanel)
 
-Levanta MariaDB + Traccar 6.16 + velozatech-api + nginx (mismo esquema que el servidor actual).
+MariaDB + Traccar 6.16 + velozatech-api + nginx. Sin pasos por SSH: el servicio `init`
+crea `traccar.xml` la primera vez a partir de `traccar/traccar.xml.template` y tus variables.
 
 ```
-Navegador -> proxy(nginx) -+-> /platform-api/*  -> velozatech-api:3610
-                           +-> todo lo demas    -> traccar:8082 (web + /api + websocket)
+Navegador -> proxy(nginx:80) -+-> /platform-api/*  -> velozatech-api:3610
+                              +-> todo lo demas    -> traccar:8082 (web + /api + websocket)
 GPS -> puertos 5000-5099 (tcp/udp) -> traccar
 ```
 
-## Pasos
-1. `cd deploy && cp .env.example .env` y completa (DOMAIN, claves, FORWARD_SECRET).
-2. `mkdir -p data/traccar-conf data/templates web`
-3. `cp traccar/traccar.xml.example data/traccar-conf/traccar.xml` y cambia los `CAMBIAR_*`
-   (clave de MariaDB, `FORWARD_SECRET` en `forward.url`/`event.forward.url`, Telegram, SMTP, `web.url`).
-4. Pon en `deploy/web/` el build del frontend (el `index.html` y `assets/`). No esta en este repo.
-5. `docker compose up -d --build`
-6. Entra a `https://DOMINIO`, crea el administrador de Traccar, crea el usuario de servicio
-   (administrador) y pon su token en `.env` (`TRACCAR_SERVICE_TOKEN`); luego `docker compose up -d`.
+## EasyPanel
+1. Proyecto > **+ Service > Compose**. Source: Git, repo y rama `main`, ruta `deploy/docker-compose.yml`.
+2. **Environment**: pega `deploy/.env.example` y completa DOMAIN, claves, FORWARD_SECRET, Telegram.
+3. **Deploy**.
+4. **Domains**: tu dominio -> servicio `proxy`, puerto `80`, HTTPS.
+5. Firewall del VPS: abre 5000-5099 TCP/UDP (y 6025-6027 si usas video). No abras 8082 ni 3610.
+6. Abre `https://DOMINIO`, registra el primer usuario (queda administrador), crea el usuario
+   de servicio (administrador), genera su token, ponlo en `TRACCAR_SERVICE_TOKEN` y **Deploy** otra vez.
 7. Prueba `https://DOMINIO/platform-api/health`.
 
-## EasyPanel
-- Crea una app tipo **Docker Compose** con este repo y la ruta `deploy/docker-compose.yml`,
-  o ejecuta `docker compose` por SSH en el VPS.
-- El dominio (con HTTPS de EasyPanel) apunta al servicio `proxy`, puerto 80.
-- Abre en el firewall los puertos GPS 5000-5099 (y 6025-6027 si usas video).
+Los canales de Firebase y WhatsApp se configuran luego desde la plataforma (Servidor > Canales).
+Para cambiar un valor del `traccar.xml` despues del primer arranque, hazlo desde la plataforma:
+el archivo ya no se regenera desde las variables.
 
-## Migrar desde el servidor actual
-Hace falta ademas (no estan en el repo): volcado de MariaDB (`mysqldump traccar`),
-`/opt/traccar/data/velozatech-web` (frontend), y `database/` + `uploads/` de la API.
+## Frontend personalizado
+Usa la web estandar de Traccar incluida en la imagen. Para tu build propio, monta una carpeta
+en `/opt/traccar/web` del servicio `traccar` y agrega `web.path` en `traccar.xml`.

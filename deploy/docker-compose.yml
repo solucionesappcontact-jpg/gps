@@ -1,9 +1,38 @@
 # Plataforma completa: MariaDB + Traccar + velozatech-api + nginx.
-# Uso: cp .env.example .env && editar; cp traccar/traccar.xml.example data/traccar-conf/traccar.xml && editar.
-# Ver deploy/README.md.
+# No requiere pasos por SSH: el servicio "init" crea traccar.xml la primera vez
+# con las variables del .env. Ver deploy/README.md.
 name: traccar
 
 services:
+  # Crea /conf/traccar.xml SOLO si no existe (despues lo edita la API desde el panel).
+  init:
+    image: alpine:3.20
+    container_name: soluciones-init
+    restart: "no"
+    environment:
+      DOMAIN: ${DOMAIN}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      FORWARD_SECRET: ${FORWARD_SECRET}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      SMTP_HOST: ${SMTP_HOST:-smtp.example.com}
+      SMTP_FROM: ${SMTP_FROM:-correo@example.com}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    volumes:
+      - traccar-conf:/conf
+      - ./traccar/traccar.xml.template:/tpl/traccar.xml.template:ro
+    command:
+      - sh
+      - -c
+      - |
+        if [ ! -s /conf/traccar.xml ]; then
+          apk add --no-cache gettext >/dev/null
+          envsubst '$$DOMAIN $$MARIADB_PASSWORD $$FORWARD_SECRET $$TELEGRAM_BOT_TOKEN $$SMTP_HOST $$SMTP_FROM $$SMTP_USER $$SMTP_PASSWORD' < /tpl/traccar.xml.template > /conf/traccar.xml
+          echo "traccar.xml creado"
+        else
+          echo "traccar.xml ya existe: no se toca"
+        fi
+
   mariadb:
     image: mariadb:11
     container_name: soluciones-mariadb
@@ -14,7 +43,7 @@ services:
       MARIADB_USER: traccar
       MARIADB_PASSWORD: ${MARIADB_PASSWORD}
     volumes:
-      - ./data/mariadb:/var/lib/mysql
+      - mariadb-data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
@@ -26,18 +55,19 @@ services:
     container_name: soluciones-traccar
     restart: unless-stopped
     depends_on:
+      init:
+        condition: service_completed_successfully
       mariadb:
         condition: service_healthy
-    # El archivo vive en una CARPETA compartida con la API (que lo edita).
+    # El archivo vive en una carpeta (volumen) compartida con la API, que lo edita.
     command: ["-jar", "tracker-server.jar", "/opt/traccar/custom/traccar.xml"]
     volumes:
-      - ./data/traccar-conf:/opt/traccar/custom
-      - ./data/traccar-logs:/opt/traccar/logs
-      - ./data/traccar-data:/opt/traccar/data
-      - ./web:/opt/traccar/web:ro
-      - ./data/templates:/opt/traccar/templates
+      - traccar-conf:/opt/traccar/custom
+      - traccar-logs:/opt/traccar/logs
+      - traccar-data:/opt/traccar/data
+      - traccar-templates:/opt/traccar/templates
     ports:
-      # Puertos de los GPS (el 8082 NO se publica: entra por nginx).
+      # Puertos de los GPS (el 8082 NO se publica: entra por el proxy).
       - "5000-5099:5000-5099/tcp"
       - "5000-5099:5000-5099/udp"
 
@@ -66,15 +96,13 @@ services:
       # Reinicia el contenedor de Traccar por el socket de Docker.
       TRACCAR_RESTART_COMMAND: node docker/reiniciar-traccar.js soluciones-traccar
       VZ_INSTALL_MODE: docker
-      # Respaldos de MariaDB (usa la red interna).
-      # Video (opcional): VIDEO_PUBLIC_HOST, VIDEO_MEDIA_PORT, etc. (ver .env.example de la raíz)
     volumes:
-      - ./data/api/database:/app/database
-      - ./data/api/uploads:/app/uploads
-      - ./data/api/backups:/app/backups
-      - ./data/api/data:/app/data
-      - ./data/traccar-conf:/traccar-conf
-      - ./data/templates:/traccar-templates
+      - api-database:/app/database
+      - api-uploads:/app/uploads
+      - api-backups:/app/backups
+      - api-data:/app/data
+      - traccar-conf:/traccar-conf
+      - traccar-templates:/traccar-templates
       - /var/run/docker.sock:/var/run/docker.sock
 
   proxy:
@@ -86,6 +114,18 @@ services:
       - velozatech-api
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-    ports:
-      # Con EasyPanel / otro proxy con HTTPS, apunta el dominio a este puerto.
-      - "${PROXY_PORT:-8080}:80"
+    # Sin puertos publicados: en EasyPanel el dominio apunta a proxy:80.
+    # Fuera de EasyPanel, agrega:  ports: ["8080:80"]
+    expose:
+      - "80"
+
+volumes:
+  traccar-conf:
+  traccar-logs:
+  traccar-data:
+  traccar-templates:
+  mariadb-data:
+  api-database:
+  api-uploads:
+  api-backups:
+  api-data:
