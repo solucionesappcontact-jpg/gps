@@ -10,9 +10,9 @@ services:
     container_name: soluciones-init
     restart: "no"
     environment:
-      DOMAIN: ${DOMAIN}
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
-      FORWARD_SECRET: ${FORWARD_SECRET}
+      DOMAIN: ${DOMAIN:?Falta DOMAIN en Environment}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?Falta MARIADB_PASSWORD en Environment}
+      FORWARD_SECRET: ${FORWARD_SECRET:?Falta FORWARD_SECRET en Environment}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       SMTP_HOST: ${SMTP_HOST:-smtp.example.com}
       SMTP_FROM: ${SMTP_FROM:-correo@example.com}
@@ -38,10 +38,10 @@ services:
     container_name: soluciones-mariadb
     restart: unless-stopped
     environment:
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Falta MARIADB_ROOT_PASSWORD en Environment}
       MARIADB_DATABASE: traccar
       MARIADB_USER: traccar
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?Falta MARIADB_PASSWORD en Environment}
     volumes:
       - mariadb-data:/var/lib/mysql
     healthcheck:
@@ -87,10 +87,10 @@ services:
       TRACCAR_SERVICE_TOKEN: ${TRACCAR_SERVICE_TOKEN:-}
       TRACCAR_SERVICE_EMAIL: ${TRACCAR_SERVICE_EMAIL:-}
       TRACCAR_SERVICE_PASSWORD: ${TRACCAR_SERVICE_PASSWORD:-}
-      FORWARD_SECRET: ${FORWARD_SECRET}
+      FORWARD_SECRET: ${FORWARD_SECRET:?Falta FORWARD_SECRET en Environment}
       TELEGRAM_ENABLED: ${TELEGRAM_ENABLED:-true}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
-      PUBLIC_API_URL: https://${DOMAIN}/platform-api
+      PUBLIC_API_URL: https://${DOMAIN:?Falta DOMAIN en Environment}/platform-api
       TRACCAR_CONFIG_FILE: /traccar-conf/traccar.xml
       TRACCAR_TEMPLATES_DIR: /traccar-templates
       # Reinicia el contenedor de Traccar por el socket de Docker.
