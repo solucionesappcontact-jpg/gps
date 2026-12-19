@@ -42,11 +42,11 @@ const st = () => {
             account: db.prepare('SELECT * FROM rndc_accounts WHERE manager_id = ?'),
             accounts: db.prepare('SELECT * FROM rndc_accounts'),
             upsertAccount: db.prepare(`
-                INSERT INTO rndc_accounts (manager_id, enabled, environment, username, password, nit, radius_m, auto_novelties, updated_at)
-                VALUES (@manager_id, @enabled, @environment, @username, @password, @nit, @radius_m, @auto_novelties, @updated_at)
+                INSERT INTO rndc_accounts (manager_id, enabled, environment, username, password, nit, radius_m, auto_novelties, min_dwell_minutes, updated_at)
+                VALUES (@manager_id, @enabled, @environment, @username, @password, @nit, @radius_m, @auto_novelties, @min_dwell_minutes, @updated_at)
                 ON CONFLICT(manager_id) DO UPDATE SET enabled=excluded.enabled, environment=excluded.environment,
                     username=excluded.username, password=excluded.password, nit=excluded.nit, radius_m=excluded.radius_m,
-                    auto_novelties=excluded.auto_novelties, updated_at=excluded.updated_at`),
+                    auto_novelties=excluded.auto_novelties, min_dwell_minutes=excluded.min_dwell_minutes, updated_at=excluded.updated_at`),
             deleteAccount: db.prepare('DELETE FROM rndc_accounts WHERE manager_id = ?'),
             pollMark: db.prepare('UPDATE rndc_accounts SET last_poll_at=?, last_poll_ok=?, last_poll_message=? WHERE manager_id=?'),
             allMark: db.prepare('UPDATE rndc_accounts SET last_all_at=? WHERE manager_id=?'),
@@ -73,6 +73,7 @@ const st = () => {
                 SELECT p.*, m.manager_id AS manager_id FROM rndc_points p JOIN rndc_manifests m ON m.id = p.manifest_id
                 WHERE m.device_id = ? AND m.status = 'active' AND p.state IN ('pending','inside')`),
             arrive: db.prepare("UPDATE rndc_points SET state='inside', arrived_at=?, arrival_lat=?, arrival_lon=?, updated_at=? WHERE id=? AND state='pending'"),
+            resetArrival: db.prepare("UPDATE rndc_points SET state='pending', arrived_at=NULL, arrival_lat=NULL, arrival_lon=NULL, updated_at=? WHERE id=? AND state='inside'"),
             setPointState: db.prepare('UPDATE rndc_points SET state=?, departed_at=COALESCE(?, departed_at), updated_at=? WHERE id=?'),
             insertEvent: db.prepare(`
                 INSERT INTO rndc_events (manager_id, manifest_id, point_id, kind, payload, deadline_at, next_attempt_at, created_at)
@@ -86,8 +87,8 @@ const st = () => {
             noveltyExists: db.prepare("SELECT 1 FROM rndc_events WHERE manifest_id=? AND kind='rnmm' AND status IN ('pending','sent') AND json_extract(payload,'$.codnovedad')=? AND (? IS NULL OR point_id=?)"),
             insidePoints: db.prepare("SELECT p.*, m.manager_id FROM rndc_points p JOIN rndc_manifests m ON m.id=p.manifest_id WHERE p.state='inside' AND m.status='active'"),
             pendingPoints: db.prepare(`
-                SELECT p.*, m.manager_id, m.device_id FROM rndc_points p JOIN rndc_manifests m ON m.id=p.manifest_id
-                WHERE p.state='pending' AND m.status='active' AND p.appointment_at IS NOT NULL`),
+                SELECT p.*, m.manager_id, m.device_id, m.informed_at FROM rndc_points p JOIN rndc_manifests m ON m.id=p.manifest_id
+                WHERE p.state='pending' AND m.status='active'`),
             unlinked: db.prepare("SELECT * FROM rndc_manifests WHERE status='active' AND device_id IS NULL"),
         };
     }
@@ -170,7 +171,7 @@ function mask(value) {
 
 function viewAccount(managerId) {
     const row = loadAccount(managerId);
-    const base = { managerId: Number(managerId), configured: false, enabled: false, environment: 'pruebas', nit: '', radiusM: 200, autoNovelties: true, username: '', hasPassword: false };
+    const base = { managerId: Number(managerId), configured: false, enabled: false, environment: 'pruebas', nit: '', radiusM: 200, minDwellMinutes: 5, autoNovelties: true, username: '', hasPassword: false };
     const extra = { keyConfigured: Boolean(config.rndc.secretKey && config.rndc.secretKey.length >= 16), pollMinutes: config.rndc.pollMinutes };
     if (!row) return { ...base, ...extra };
     let username = '';
@@ -182,6 +183,7 @@ function viewAccount(managerId) {
         environment: row.environment,
         nit: row.nit,
         radiusM: row.radius_m,
+        minDwellMinutes: row.min_dwell_minutes,
         autoNovelties: Boolean(row.auto_novelties),
         username,
         hasPassword: Boolean(row.password),
@@ -200,6 +202,9 @@ function saveAccount(managerId, input = {}) {
     const radius = Number(input.radiusM ?? current?.radius_m ?? 200);
     if (!Number.isInteger(radius) || radius < 50 || radius > 2000) throw new HttpError(400, 'El radio debe estar entre 50 y 2000 metros');
 
+    const dwell = Number(input.minDwellMinutes ?? current?.min_dwell_minutes ?? 5);
+    if (!Number.isInteger(dwell) || dwell < 0 || dwell > 120) throw new HttpError(400, 'La permanencia mínima debe estar entre 0 y 120 minutos');
+
     const username = input.username ? secret.encrypt(String(input.username).trim()) : current?.username || '';
     const password = input.password ? secret.encrypt(String(input.password)) : current?.password || '';
     const enabled = input.enabled ?? Boolean(current?.enabled);
@@ -212,6 +217,7 @@ function saveAccount(managerId, input = {}) {
         password,
         nit,
         radius_m: radius,
+        min_dwell_minutes: dwell,
         auto_novelties: (input.autoNovelties ?? Boolean(current ? current.auto_novelties : 1)) ? 1 : 0,
         updated_at: iso(),
     });
@@ -472,7 +478,13 @@ function onPosition({ device, position }) {
                 leaving.set(point.id, track);
                 if (track.count >= OUT_CONFIRMATIONS) {
                     leaving.delete(point.id);
-                    const departedAt = iso(Math.max(track.since, Date.parse(point.arrived_at)));
+                    const departedAtMs = Math.max(track.since, Date.parse(point.arrived_at));
+                    // Solo pasó por la geocerca (menos de la permanencia mínima): no cuenta como llegada.
+                    if (departedAtMs - Date.parse(point.arrived_at) < account.min_dwell_minutes * MINUTE) {
+                        st().resetArrival.run(iso(), point.id);
+                        continue;
+                    }
+                    const departedAt = iso(departedAtMs);
                     st().setPointState.run('departed', departedAt, iso(), point.id);
                     queueRmm({ ...point, departed_at: departedAt }, manifest);
                     closeIfDone(manifest.id);
@@ -498,22 +510,26 @@ function checkLongStays() {
 }
 
 // Novedad 1: no llegó dentro de la ventana de tolerancia. Novedad 2: placa sin vehículo en la plataforma.
+// Todo punto pendiente se cierra (vence) pasada su ventana, se envíe novedad o no.
 function checkNovelties() {
     const now = Date.now();
     for (const point of st().pendingPoints.all()) {
         const account = loadAccount(point.manager_id);
-        if (!account || !account.enabled || !account.auto_novelties) continue;
         const manifest = st().manifestById.get(point.manifest_id);
-        const appointment = Date.parse(point.appointment_at);
+        // Sin cita legible se usa la fecha en que se informó el manifiesto + 24 h.
+        const appointment = point.appointment_at ? Date.parse(point.appointment_at) : Date.parse(point.informed_at) + 24 * HOUR;
         const [from, to] = NOVELTY1_WINDOW_H.map((h) => appointment + h * HOUR);
-        if (!manifest.device_id) {
-            // Sin vehículo con esa placa: novedad 2 una sola vez, pasada la cita del primer punto.
-            if (!manifest.novelty2_sent && now >= appointment && now <= appointment + NOVELTY2_MAX_H * HOUR && point.code === minCode(manifest.id)) {
-                queueNovelty(manifest, 2);
-                st().markNovelty2.run(iso(), manifest.id);
+        const sends = account && account.enabled && account.auto_novelties && point.appointment_at;
+        if (sends) {
+            if (!manifest.device_id) {
+                // Sin vehículo con esa placa: novedad 2 una sola vez, pasada la cita del primer punto.
+                if (!manifest.novelty2_sent && now >= appointment && now <= appointment + NOVELTY2_MAX_H * HOUR && point.code === minCode(manifest.id)) {
+                    queueNovelty(manifest, 2);
+                    st().markNovelty2.run(iso(), manifest.id);
+                }
+            } else if (now >= from && now <= to) {
+                queueNovelty(manifest, 1, { point, deadlineHours: 36 });
             }
-        } else if (now >= from && now <= to) {
-            queueNovelty(manifest, 1, { point, deadlineHours: 36 });
         }
         if (now > to) st().setPointState.run('expired', null, iso(), point.id);
     }

@@ -698,6 +698,11 @@ const migrations = [
             CREATE INDEX IF NOT EXISTS idx_rndc_events_manifest ON rndc_events(manifest_id);
         `,
     },
+    {
+        version: 26,
+        name: 'RNDC: permanencia mínima para dar por llegado un vehículo',
+        up: `ALTER TABLE rndc_accounts ADD COLUMN min_dwell_minutes INTEGER NOT NULL DEFAULT 5;`,
+    },
 ];
 
 function runMigrations() {

@@ -34,8 +34,8 @@ router.get('/rndc/account', ...guard, (req, res) => {
 });
 
 router.put('/rndc/account', ...guard, (req, res) => {
-    const { enabled, environment, username, password, nit, radiusM, autoNovelties } = req.body || {};
-    res.json(service.saveAccount(accountOf(req), { enabled, environment, username, password, nit, radiusM, autoNovelties }));
+    const { enabled, environment, username, password, nit, radiusM, minDwellMinutes, autoNovelties } = req.body || {};
+    res.json(service.saveAccount(accountOf(req), { enabled, environment, username, password, nit, radiusM, minDwellMinutes, autoNovelties }));
 });
 
 router.delete('/rndc/account', ...guard, (req, res) => {

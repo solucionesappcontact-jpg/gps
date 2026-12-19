@@ -82,7 +82,7 @@ const C = (name) => `JSESSIONID=${name}`;
   await sleep(300);
 
   await test('migración 14: tabla user_session_epochs', () => {
-    assert.strictEqual(db.pragma('user_version', { simple: true }), 25);
+    assert.strictEqual(db.pragma('user_version', { simple: true }), 26);
     const cols = db.prepare('PRAGMA table_info(user_session_epochs)').all().map((c) => c.name);
     assert.deepStrictEqual(cols.slice(0, 3), ['user_id', 'password_changed_at', 'changed_by']);
   });

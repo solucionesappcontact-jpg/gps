@@ -14,6 +14,8 @@ y la *Guía de uso del web service del RNDC V4*.
    Solo se buscan dispositivos de la empresa dueña de la cuenta.
 3. **Geocerca**: cada punto de control es un círculo (radio configurable, 200 m por defecto).
    Llegada = primera posición dentro. Salida = 2 posiciones seguidas fuera de 1,25 × el radio.
+   Si el vehículo estuvo dentro menos de la **permanencia mínima** (5 min por defecto, `minDwellMinutes`)
+   solo pasó por ahí: no cuenta como llegada y no se reporta nada.
 4. **RMM** (proceso 60): al salir se envía la llegada y salida reales. Si el vehículo pasa
    ~68 h dentro, se envía con `sinsalida = S` antes de las 72 h que da el RNDC.
 5. **RNMM** (proceso 46, novedades): automática la **1** (el vehículo no llegó: se envía entre 24 y 25 h
@@ -22,7 +24,9 @@ y la *Guía de uso del web service del RNDC V4*.
 6. **Reintentos**: si el RNDC está caído o hay un error de red se reintenta (2, 4, 8… hasta 60 min)
    hasta el plazo del envío (72 h para el RMM). Si el RNDC contesta con un error de datos el envío
    queda *rechazado* y se puede corregir y reintentar. Un duplicado se da por enviado.
-7. **Ajustes**: cambio de cita, de sitio, anulación del manifiesto o trasbordo no planeado se
+7. **Cierre de puntos**: un punto que no recibió al vehículo vence 25 h después de su cita (con las novedades
+   automáticas apagadas simplemente vence, sin enviar nada). Sin cita legible se usa la fecha en que se informó + 24 h.
+8. **Ajustes**: cambio de cita, de sitio, anulación del manifiesto o trasbordo no planeado se
    aplican automáticamente (anulado/trasbordo suspenden el monitoreo).
 
 Las horas se informan en hora de Colombia (UTC-5), formato `dd/mm/aaaa` y `HH:MM`.

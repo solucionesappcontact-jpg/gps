@@ -93,9 +93,10 @@ const pointRow = (radicado, code) => db.prepare('SELECT p.* FROM rndc_points p J
     assert.strictEqual(r.status, 400);
     r = await call('PUT', '/rndc/account', { cookie: A, body: { radiusM: 5 } });
     assert.strictEqual(r.status, 400);
-    r = await call('PUT', '/rndc/account', { cookie: A, body: { enabled: true, environment: 'pruebas', username: 'usuario@900123456', password: 'clave-simulada', nit: '900.123.456', radiusM: 200 } });
+    r = await call('PUT', '/rndc/account', { cookie: A, body: { enabled: true, environment: 'pruebas', username: 'usuario@900123456', password: 'clave-simulada', nit: '900.123.456', radiusM: 200, minDwellMinutes: 1 } });
     assert.strictEqual(r.status, 200, JSON.stringify(r.body));
     assert.strictEqual(r.body.nit, '900123456');
+    assert.strictEqual(r.body.minDwellMinutes, 1);
     assert.ok(r.body.configured && r.body.hasPassword);
     assert.ok(!JSON.stringify(r.body).includes('clave-simulada'));
     assert.ok(!JSON.stringify(r.body).includes('usuario@900123456'));
@@ -307,6 +308,34 @@ const pointRow = (radicado, code) => db.prepare('SELECT p.* FROM rndc_points p J
     await rndc.pollAccount(7);
     assert.notStrictEqual(pointRow('5010', 1).appointment_at, before);
     assert.strictEqual(pointRow('5010', 1).appointment_at, rndc.parseAppointment(day(3), '15:00'));
+  });
+
+  await test('solo pasar por la geocerca (menos de la permanencia mínima) no cuenta como llegada', async () => {
+    const id = manifestRow('5010').id;
+    const t = Date.now() + 20_000;
+    await pos(101, LOAD.lat, LOAD.lon, t); // entra
+    assert.strictEqual(pointRow('5010', 1).state, 'inside');
+    await pos(101, LOAD.lat + 0.01, LOAD.lon, t + 10_000); // sale a los 10 s
+    await pos(101, LOAD.lat + 0.011, LOAD.lon, t + 20_000);
+    assert.strictEqual(pointRow('5010', 1).state, 'pending');
+    assert.strictEqual(pointRow('5010', 1).arrived_at, null);
+    assert.strictEqual(db.prepare("SELECT COUNT(*) c FROM rndc_events WHERE manifest_id = ? AND kind = 'rmm'").get(id).c, 0);
+    assert.strictEqual((await call('PUT', '/rndc/account', { cookie: A, body: { minDwellMinutes: 500 } })).status, 400);
+  });
+
+  await test('los puntos pendientes vencen aunque las novedades automáticas estén apagadas o la cita sea ilegible', async () => {
+    sim.state.manifests.push({ radicado: '5020', plate: 'ABC123', points: [{ code: 1, date: day(0), time: '10:00', latitude: LOAD.lat, longitude: LOAD.lon }, { code: 2, date: 'sin-fecha', latitude: DROP.lat, longitude: DROP.lon }] });
+    await rndc.pollAccount(7);
+    assert.strictEqual(pointRow('5020', 2).appointment_at, null);
+    await call('PUT', '/rndc/account', { cookie: A, body: { autoNovelties: false } });
+    db.prepare('UPDATE rndc_points SET appointment_at = ? WHERE manifest_id = ? AND code = 1').run(new Date(Date.now() - 30 * 3600_000).toISOString(), manifestRow('5020').id);
+    db.prepare('UPDATE rndc_manifests SET informed_at = ? WHERE radicado = ?').run(new Date(Date.now() - 60 * 3600_000).toISOString(), '5020');
+    const before = db.prepare('SELECT COUNT(*) c FROM rndc_events').get().c;
+    rndc.checkNovelties();
+    assert.strictEqual(pointRow('5020', 1).state, 'expired');
+    assert.strictEqual(pointRow('5020', 2).state, 'expired');
+    assert.strictEqual(db.prepare('SELECT COUNT(*) c FROM rndc_events').get().c, before); // sin novedades
+    await call('PUT', '/rndc/account', { cookie: A, body: { autoNovelties: true } });
   });
 
   await test('aislamiento entre empresas y novedades manuales', async () => {
