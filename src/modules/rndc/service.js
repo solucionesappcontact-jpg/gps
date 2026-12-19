@@ -566,9 +566,11 @@ const stopScheduler = () => clearInterval(timer);
 
 // ---------- Consultas y acciones manuales para la pantalla ----------
 
-function listManifests({ managerId = null, status = null } = {}) {
-    const rows = db.prepare(`SELECT * FROM rndc_manifests WHERE (? IS NULL OR manager_id = ?) AND (? IS NULL OR status = ?) ORDER BY id DESC LIMIT 200`)
-        .all(managerId, managerId, status, status);
+function listManifests({ managerId = null, status = null, radicado = null, plate = null } = {}) {
+    const wantedPlate = plate ? normalizePlate(plate) : null;
+    const rows = db.prepare(`SELECT * FROM rndc_manifests WHERE (? IS NULL OR manager_id = ?) AND (? IS NULL OR status = ?)
+            AND (? IS NULL OR radicado = ?) AND (? IS NULL OR plate = ?) ORDER BY id DESC LIMIT 200`)
+        .all(managerId, managerId, status, status, radicado, radicado, wantedPlate, wantedPlate);
     return rows.map((m) => ({
         id: m.id, managerId: m.manager_id, radicado: m.radicado, number: m.number, transportNit: m.transport_nit, plate: m.plate,
         deviceId: m.device_id, status: m.status, suspendedReason: m.suspended_reason, informedAt: m.informed_at,

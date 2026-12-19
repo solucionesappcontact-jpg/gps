@@ -55,6 +55,19 @@ Usuario del web service: la EMF lo solicita en el portal RNDC2 y crea un usuario
 (tipo 2), con forma `usuario@NIT`. El ambiente de **pruebas** del Ministerio usa los mismos usuarios y
 claves que producción.
 
+## Consulta desde otra plataforma (solo lectura)
+
+La plataforma de la empresa de transporte (p. ej. Ruta) puede ver el estado de cada manifiesto sin tener
+sesión de Traccar. Variable: **`RNDC_INTEGRATION_KEY`** (≥ 16 caracteres, la inventas tú; la misma se pone en la otra plataforma).
+
+```
+GET /platform-api/integration/rndc/manifests?managerId=7&radicado=123456789
+Cabecera: X-Integration-Key: <la llave>
+```
+
+Filtros: `managerId` (obligatorio: la empresa en el GPS) y uno de `radicado`, `plate` o `status`. Devuelve los manifiestos con sus
+puntos (cita, llegada, salida, estado) y los envíos al RNDC (sin credenciales ni datos internos). No permite cambiar nada.
+
 ## Probar sin credenciales (simulador)
 
 ```bash

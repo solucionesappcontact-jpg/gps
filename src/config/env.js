@@ -102,6 +102,8 @@ module.exports = {
         // Minutos entre consultas de manifiestos (el RNDC responde GPS200 si es menos de 15).
         pollMinutes: Math.max(15, Number(process.env.RNDC_POLL_MINUTES) || 15),
         enabled: process.env.RNDC_ENABLED !== 'false',
+        // Llave para que otra plataforma (p. ej. Ruta) consulte los manifiestos en solo lectura.
+        integrationKey: process.env.RNDC_INTEGRATION_KEY || '',
     },
 
     sessionCacheSeconds: Number(process.env.SESSION_CACHE_SECONDS) || 30,

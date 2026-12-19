@@ -10,7 +10,7 @@ Object.assign(process.env, {
   PORT: '18230', TRACCAR_URL: 'http://127.0.0.1:18231', TRACCAR_SERVICE_TOKEN: 'svc',
   FORWARD_SECRET: 's3cr3t', TELEGRAM_ENABLED: 'false', DATABASE_FILE: path.join(os.tmpdir(), `platform-api-rndc-${STAMP}.db`),
   UPLOADS_DIR: path.join(os.tmpdir(), `platform-api-rndc-up-${STAMP}`), BACKUP_DIR: path.join(os.tmpdir(), `platform-api-rndc-b-${STAMP}`),
-  RNDC_SECRET_KEY: 'clave-de-pruebas-para-cifrar', RNDC_URL_PRUEBAS: 'http://127.0.0.1:18232/soap/IBPMServices', RNDC_URL_PRODUCCION: 'http://127.0.0.1:18232/soap/IBPMServices',
+  RNDC_SECRET_KEY: 'clave-de-pruebas-para-cifrar', RNDC_INTEGRATION_KEY: 'llave-de-integracion-de-prueba', RNDC_URL_PRUEBAS: 'http://127.0.0.1:18232/soap/IBPMServices', RNDC_URL_PRODUCCION: 'http://127.0.0.1:18232/soap/IBPMServices',
 });
 const { createSimulator } = require('./rndcSimulator');
 const sim = createSimulator();
@@ -352,6 +352,34 @@ const pointRow = (radicado, code) => db.prepare('SELECT p.* FROM rndc_points p J
     assert.ok(admin.body.length >= mine.body.length);
     const ev = await call('GET', '/rndc/events', { cookie: A });
     assert.ok(ev.body.length > 0 && !JSON.stringify(ev.body).includes('clave-simulada'));
+  });
+
+  await test('integración: otra plataforma consulta por radicado con la llave (solo lectura)', async () => {
+    const get = async (qs, key) => {
+      const r = await fetch(`${B}/integration/rndc/manifests?${qs}`, { headers: key ? { 'X-Integration-Key': key } : {} });
+      return { status: r.status, body: await r.json().catch(() => null) };
+    };
+    const KEY = 'llave-de-integracion-de-prueba';
+    assert.strictEqual((await get('managerId=7&radicado=5001')).status, 401);
+    assert.strictEqual((await get('managerId=7&radicado=5001', 'otra-llave-cualquiera-1234')).status, 401);
+    assert.strictEqual((await get('radicado=5001', KEY)).status, 400);
+    assert.strictEqual((await get('managerId=7', KEY)).status, 400);
+    const ok = await get('managerId=7&radicado=5001', KEY);
+    assert.strictEqual(ok.status, 200);
+    assert.strictEqual(ok.body.length, 1);
+    assert.strictEqual(ok.body[0].plate, 'ABC123');
+    assert.strictEqual(ok.body[0].points.length, 2);
+    assert.ok(ok.body[0].points[0].arrivedAt && ok.body[0].events.length >= 1);
+    assert.ok(!JSON.stringify(ok.body).includes('payload') && !JSON.stringify(ok.body).includes('password'));
+    // Otra empresa no ve manifiestos ajenos, y por placa también se encuentra.
+    assert.strictEqual((await get('managerId=9&radicado=5001', KEY)).body.length, 0);
+    assert.strictEqual((await get('managerId=7&plate=abc-123', KEY)).body.length >= 1, true);
+    // Sin llave configurada el servicio no responde.
+    const config = require(`${API}/config/env`);
+    const saved = config.rndc.integrationKey;
+    config.rndc.integrationKey = '';
+    assert.strictEqual((await get('managerId=7&radicado=5001', KEY)).status, 503);
+    config.rndc.integrationKey = saved;
   });
 
   await test('sin RNDC_SECRET_KEY no se guardan credenciales', async () => {

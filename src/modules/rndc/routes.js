@@ -1,6 +1,8 @@
 const express = require('express');
 const { requireSession, requireManager } = require('../../middleware/auth');
 const { HttpError, toId } = require('../../utils/http');
+const crypto = require('crypto');
+const config = require('../../config/env');
 const roles = require('../../utils/roles');
 const service = require('./service');
 
@@ -73,6 +75,40 @@ router.post('/rndc/points/:id/report', ...guard, (req, res) => {
     const { arrivedAt, departedAt, noExit } = req.body || {};
     if (!arrivedAt) throw new HttpError(400, 'Indica la hora de llegada (arrivedAt)');
     res.status(201).json({ id: service.manualReport(toId(req.params.id), filterOf(req), { arrivedAt, departedAt, noExit: noExit === true }) });
+});
+
+// ---------- Integración con otra plataforma (solo lectura) ----------
+// Otra plataforma (p. ej. Ruta, la de la empresa de transporte) consulta el estado de
+// sus manifiestos con la llave RNDC_INTEGRATION_KEY en la cabecera X-Integration-Key.
+// Nunca devuelve credenciales y no permite cambiar nada.
+function requireIntegrationKey(req, res, next) {
+    const expected = config.rndc.integrationKey;
+    if (!expected || expected.length < 16) throw new HttpError(503, 'RNDC_INTEGRATION_KEY no está configurada (mínimo 16 caracteres)');
+    const received = String(req.headers['x-integration-key'] || '');
+    const a = crypto.createHash('sha256').update(received).digest();
+    const b = crypto.createHash('sha256').update(expected).digest();
+    if (!crypto.timingSafeEqual(a, b)) throw new HttpError(401, 'Llave de integración inválida');
+    next();
+}
+
+// ?managerId=N (obligatorio: la empresa dueña en el GPS) &radicado=… &plate=… &status=…
+router.get('/integration/rndc/manifests', requireIntegrationKey, (req, res) => {
+    const managerId = Number(req.query.managerId);
+    if (!Number.isInteger(managerId) || managerId < 0) throw new HttpError(400, 'managerId es obligatorio');
+    if (!req.query.radicado && !req.query.plate && !req.query.status) {
+        throw new HttpError(400, 'Indica radicado, plate o status para filtrar');
+    }
+    res.set('Cache-Control', 'no-store');
+    res.json(service.listManifests({
+        managerId,
+        radicado: req.query.radicado ? String(req.query.radicado) : null,
+        plate: req.query.plate ? String(req.query.plate) : null,
+        status: req.query.status ? String(req.query.status) : null,
+    }).map((m) => ({
+        ...m,
+        // Sin datos internos: solo lo que la otra plataforma necesita mostrar.
+        events: m.events.map(({ id, pointId, kind, status, attempts, lastError, sentAt }) => ({ id, pointId, kind, status, attempts, lastError, sentAt })),
+    })));
 });
 
 module.exports = router;
